@@ -51,6 +51,9 @@ class EventEditViewModelTest {
     @After
     fun close() {
         store.clear()
+        // The form watches Room from the start. A Room result can still be on its way to the main dispatcher
+        // when the scope ends; let it land before the rule resets Dispatchers.Main (CI saw that race once).
+        Thread.sleep(SETTLE_MILLIS)
         db.close()
     }
 
@@ -212,5 +215,6 @@ class EventEditViewModelTest {
 
     private companion object {
         const val TODAY = 20_435L
+        const val SETTLE_MILLIS = 200L
     }
 }
