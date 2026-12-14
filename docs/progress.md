@@ -30,7 +30,7 @@ The agent updates this file at the end of each session. Newest entry first.
 - ADR-043: tables `event` and `event_person`, schema 9 (auto migration 8 to 9); People and Events tabs; list by month or calendar (choice kept); today's date by default, no future days; text note or voice note (AAC .m4a, 64 kbit/s), never both; microphone permission on the first recording; events in a person's profile; search; backup with `events` and `voice/` entries.
 - Decision without an answer from the owner: Save needs a text note or a voice note. I proposed it, and the owner said "Go".
 - Not built: a real waveform (the design showed one; the app shows the length and a play button). The people picker has no search yet.
-- Tests: 300 pass in CI (first run: 1 failure in a fake recorder of a test, fixed). Build and lint pass. Schema 9.json from ci-outputs committed.
+- Tests: 300 pass in CI. Build and lint pass. Schema 9.json from ci-outputs committed. Two test problems fixed: a fake recorder deleted a saved take; a race between a Room result and the reset of Dispatchers.Main (test waits 200 ms after the ViewModel is cleared). After the fix, 3 of 3 runs passed. v1.5.0-rc1 published.
 - Check on the phone: microphone permission prompt and refusal; recording to 2:00 stops by itself; playback; a note over 400 characters; the calendar on the first day of the week; a backup and import with a voice note.
 
 ### 2026-11-17 (release 1.4.0)
