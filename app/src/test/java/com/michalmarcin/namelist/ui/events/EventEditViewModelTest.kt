@@ -192,10 +192,15 @@ class EventEditViewModelTest {
             this.file = file
         }
 
-        override fun stop(): Long? = length.also { if (it == null) file?.delete() }
+        // Like the real recorder: stop ends the take; cancel only deletes a take that is still recording.
+        override fun stop(): Long? = length.also {
+            if (it == null) file?.delete()
+            file = null
+        }
 
         override fun cancel() {
             file?.delete()
+            file = null
         }
     }
 
