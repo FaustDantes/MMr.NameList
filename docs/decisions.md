@@ -387,3 +387,20 @@ Decision:
 - Learning results are not in the backup file. An import keeps them, because it does not touch `learn_round`.
 Reason: The owner asked for this on 2026-11-17, with saved progress and a simple time and score chart.
 Alternatives: Typing the name (hard with diacritics, slow on a phone). A chart library such as Vico (a dependency for one line chart). Results in the backup (changes the backup format; can come later).
+
+## ADR-043: Events with a text or voice note
+
+Date: 2026-12-14
+Status: accepted
+Decision:
+- New tables `event` (day as epoch day, title, note, voiceFile, voiceMillis, createdAt, updatedAt) and `event_person` (eventId, personId, both cascade on delete). Schema 9, auto migration 8 to 9.
+- One event has either a text note or a voice note, never both: the voice note replaces the text (owner, 2026-12-13). The title is optional and people are optional (owner, 2026-12-14). Save needs a note, text or voice (agent's proposal; the owner said "Go" without an objection).
+- The day starts as today and cannot be after today. The text note limit is 400 characters, counted as Kotlin `String.length`. Over the limit: red counter, a message under the field, a snackbar with "Record voice", Save off. The field does not cut the text (owner chose the warning).
+- Voice: `MediaRecorder`, AAC in MPEG-4 (`.m4a`), mono, 64 kbit/s, 44.1 kHz, about 0.5 MB a minute; 2 minutes at most (the ViewModel stops at 2:00; the recorder has a 2:01 safety limit). Files in app storage `files/voice/`, only the name in the database. Recordings that are not saved are deleted when the form closes. A take shorter than 0.5 s is dropped.
+- The `RECORD_AUDIO` permission is asked on the first Record tap only. `android.hardware.microphone` is not required, so phones without one can still install the app.
+- The Events tab is its own screen (navigation route), with the same "People · Events" tab row as the People screen. Choosing People goes back to the People screen. The view (list or calendar) is kept in settings.
+- The calendar week starts on the first day of the week of the user's language (Monday in Czech and Slovak). No month after the current one.
+- Backup: an optional `events` array and `voice/<name>` zip entries; format version stays 1 (older apps ignore both). An import replaces events like all other data; a file without events leaves no events.
+- No new dependency: MediaRecorder and MediaPlayer are platform APIs.
+Reason: The owner asked for a place to keep one short note for a day or an event, with an optional voice note, on 2026-12-13, and approved the design on the canvas with list and calendar.
+Alternatives: A day journal with one note per date (cannot hold two events on one day, no people). Notes on a person's timeline (an event with five people would need five copies). Text and voice together (owner chose one or the other). Cutting the text at 400 (owner chose the warning).

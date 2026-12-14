@@ -68,6 +68,8 @@ app/src/main/java/<package>/
 | PersonTab | personId, tabId. Many tags per person (F28). |
 | RelationKind (`relation_type`) | id, name (null = built-in label), builtIn (enum name or null), sortIndex. Built-in ids 1 to 9 (F30). |
 | LearnRound (`learn_round`) | id, finishedAt (ms), known, total. One row per finished learning round (F35, schema 8). Not in the backup. |
+| Event (`event`) | id, day (epoch day), title?, note?, voiceFile?, voiceMillis?, createdAt, updatedAt. A text note or a voice note, never both (F36, schema 9). Voice files in `files/voice/`. |
+| EventPerson (`event_person`) | eventId, personId. Cascade on delete of either side (F40). |
 | Relationship | id, fromPersonId, toPersonId, typeId. Foreign keys with ON DELETE CASCADE. Unique index on (fromPersonId, toPersonId, typeId). |
 
 Rules:

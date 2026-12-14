@@ -83,6 +83,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import com.michalmarcin.namelist.ui.components.EmptyState
+import com.michalmarcin.namelist.ui.components.Section
+import com.michalmarcin.namelist.ui.components.SectionTabs
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -92,6 +94,7 @@ fun PeopleRoute(
     onOpenPerson: (Long) -> Unit,
     onSettings: () -> Unit,
     onLearn: () -> Unit = {},
+    onEvents: () -> Unit = {},
     viewModel: PeopleViewModel = viewModel(factory = AppViewModelFactory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,6 +111,7 @@ fun PeopleRoute(
         onReorder = viewModel::onReorder,
         onSettings = onSettings,
         onLearn = onLearn,
+        onEvents = onEvents,
         onArchiveSelected = viewModel::onArchiveSelected,
         onToggleSelect = viewModel::onToggleSelect,
         onSelectAll = viewModel::onSelectAll,
@@ -130,6 +134,7 @@ fun PeopleScreen(
     onReorder: (List<Long>) -> Unit = {},
     onSettings: () -> Unit = {},
     onLearn: () -> Unit = {},
+    onEvents: () -> Unit = {},
     onArchiveSelected: () -> Unit = {},
     onToggleSelect: (Long) -> Unit = {},
     onSelectAll: () -> Unit = {},
@@ -209,6 +214,14 @@ fun PeopleScreen(
                 .padding(padding)
                 .fillMaxSize(),
         ) {
+            // F37: People and Events, under the title.
+            if (!state.isSelecting) {
+                SectionTabs(
+                    selected = Section.PEOPLE,
+                    onSelect = { if (it == Section.EVENTS) onEvents() },
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
             SortLine(
                 count = state.people.size,
                 sort = state.sort,
@@ -628,7 +641,12 @@ private fun SortMenu(sort: SortMode, onSortChange: (SortMode) -> Unit) {
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: Int = R.string.search_placeholder,
+) {
     // Line design (ADR-038): a search line, no box.
     TextField(
         value = query,
@@ -637,7 +655,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .testTag("search"),
-        placeholder = { Text(stringResource(R.string.search_placeholder)) },
+        placeholder = { Text(stringResource(placeholder)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         singleLine = true,
         shape = RectangleShape,

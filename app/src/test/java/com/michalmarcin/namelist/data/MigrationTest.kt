@@ -187,6 +187,26 @@ class MigrationTest {
     }
 
     @Test
+    fun version8To9AddsEventsAndKeepsPeople() {
+        helper.createDatabase(DB, 8).apply {
+            execSQL("INSERT INTO person (id, name, notes, isSelf, sortIndex, createdAt) VALUES (2, 'Anna', 'x', 0, 1, 5)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB, 9, true)
+        db.query("SELECT name FROM person WHERE id = 2").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Anna", it.getString(0))
+        }
+        db.execSQL("INSERT INTO event (id, day, note, createdAt, updatedAt) VALUES (1, 20000, 'Lunch', 1, 1)")
+        db.execSQL("INSERT INTO event_person (eventId, personId) VALUES (1, 2)")
+        db.query("SELECT e.note, l.personId FROM event e JOIN event_person l ON l.eventId = e.id").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Lunch", it.getString(0))
+            assertEquals(2L, it.getLong(1))
+        }
+    }
+
+    @Test
     fun version1To3InOneUpdate() {
         helper.createDatabase(DB, 1).apply {
             execSQL("INSERT INTO person (id, name, notes, isSelf, sortIndex, createdAt) VALUES (2, 'Anna', 'x', 0, 1, 5)")

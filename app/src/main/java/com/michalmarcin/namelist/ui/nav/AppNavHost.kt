@@ -13,6 +13,9 @@ import com.michalmarcin.namelist.ui.people.PeopleRoute as PeopleScreenRoute
 import com.michalmarcin.namelist.ui.archive.ArchiveRoute as ArchiveScreenRoute
 import com.michalmarcin.namelist.ui.learn.LearnRoute as LearnScreenRoute
 import com.michalmarcin.namelist.ui.map.MapScreenRoute
+import com.michalmarcin.namelist.ui.events.EventDetailRoute
+import com.michalmarcin.namelist.ui.events.EventEditRoute
+import com.michalmarcin.namelist.ui.events.EventsRoute as EventsScreenRoute
 import com.michalmarcin.namelist.ui.person.PersonDetailRoute
 import com.michalmarcin.namelist.ui.person.PersonEditRoute
 import com.michalmarcin.namelist.ui.settings.SettingsRoute as SettingsScreenRoute
@@ -33,7 +36,26 @@ fun AppNavHost(startWithAdd: Boolean = false, onExit: () -> Unit = {}) {
                 onOpenPerson = { id -> nav.navigate(PersonRoute(id)) },
                 onSettings = { nav.navigate(SettingsRoute) },
                 onLearn = { nav.navigate(LearnRoute) },
+                onEvents = { nav.navigate(EventsRoute) { launchSingleTop = true } },
             )
+        }
+        composable<EventsRoute> {
+            EventsScreenRoute(
+                onPeople = { nav.popBackStack(PeopleRoute, inclusive = false) },
+                onSettings = { nav.navigate(SettingsRoute) },
+                onAddEvent = { nav.navigate(EditEventRoute()) },
+                onOpenEvent = { id -> nav.navigate(EventRoute(id)) },
+            )
+        }
+        composable<EventRoute> {
+            EventDetailRoute(
+                onBack = { nav.popBackStack() },
+                onEdit = { id -> nav.navigate(EditEventRoute(id)) },
+                onOpenPerson = { id -> nav.navigate(PersonRoute(id)) },
+            )
+        }
+        composable<EditEventRoute> {
+            EventEditRoute(onDone = { nav.popBackStack() })
         }
         composable<LearnRoute> {
             LearnScreenRoute(
@@ -47,6 +69,7 @@ fun AppNavHost(startWithAdd: Boolean = false, onExit: () -> Unit = {}) {
                 onEdit = { id -> nav.navigate(EditPersonRoute(id)) },
                 onOpenPerson = { id -> nav.navigate(PersonRoute(id)) },
                 onShowOnMap = { id -> nav.navigate(MapRoute(id)) },
+                onOpenEvent = { id -> nav.navigate(EventRoute(id)) },
             )
         }
         composable<ArchiveRoute> {

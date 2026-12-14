@@ -8,6 +8,7 @@ import com.michalmarcin.namelist.platform.AppLanguage
 import com.michalmarcin.namelist.ui.person.labelRes
 import java.util.Locale
 import com.michalmarcin.namelist.data.db.AppDatabase
+import com.michalmarcin.namelist.data.repo.EventsRepository
 import com.michalmarcin.namelist.data.repo.LearnRepository
 import com.michalmarcin.namelist.data.repo.PeopleRepository
 import com.michalmarcin.namelist.data.repo.RelationshipsRepository
@@ -19,6 +20,11 @@ import com.michalmarcin.namelist.platform.SettingsStore
 import com.michalmarcin.namelist.platform.WorldMapData
 import com.michalmarcin.namelist.platform.WorldShapes
 import com.michalmarcin.namelist.platform.PhotoStore
+import com.michalmarcin.namelist.platform.AndroidVoicePlayer
+import com.michalmarcin.namelist.platform.AndroidVoiceRecorder
+import com.michalmarcin.namelist.platform.VoicePlayer
+import com.michalmarcin.namelist.platform.VoiceRecorder
+import com.michalmarcin.namelist.platform.VoiceStore
 
 /** Manual dependency injection (ADR-002). One instance per app process. */
 class AppContainer(context: Context) {
@@ -37,10 +43,18 @@ class AppContainer(context: Context) {
 
     /** Country borders for the map. Read on first use; call from a background thread. */
     val worldShapes: WorldShapes by lazy { context.assets.open(WorldMapData.ASSET).use(WorldMapData::read) }
-    val backupManager: BackupManager by lazy { BackupManager(context, database, photoStore) }
+    val backupManager: BackupManager by lazy { BackupManager(context, database, photoStore, voiceStore) }
     val learnRepository: LearnRepository by lazy {
         LearnRepository(database.personDao(), database.tabDao(), database.learnRoundDao())
     }
+    val voiceStore: VoiceStore by lazy { VoiceStore.inApp(context) }
+    val eventsRepository: EventsRepository by lazy {
+        EventsRepository(database.eventDao(), database.personDao(), deleteVoice = voiceStore::delete)
+    }
+
+    /** New for each screen: a recorder or player belongs to one ViewModel. */
+    val newVoiceRecorder: () -> VoiceRecorder = { AndroidVoiceRecorder(context) }
+    val newVoicePlayer: () -> VoicePlayer = { AndroidVoicePlayer() }
     val peopleRepository: PeopleRepository by lazy {
         PeopleRepository(database.personDao(), deletePhoto = photoStore::delete)
     }

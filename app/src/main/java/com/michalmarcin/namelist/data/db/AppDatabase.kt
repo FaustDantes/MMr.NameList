@@ -23,12 +23,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * 7 (1.3.0): relation_type, editable relationship types (F30); relationship.type becomes relationship.typeId.
  *   Tags with the same name are merged (F29). Hand-written [Migration6To7]; tested in MigrationTest (ADR-037).
  * 8 (1.4.0): learn_round, saved learning results (F35). Auto migration; tested in MigrationTest (ADR-042).
+ * 9 (1.5.0): event and event_person, notes for a day or an event (F36). Auto migration; tested in MigrationTest (ADR-043).
  */
 @Database(
-    entities = [Person::class, Tab::class, Relationship::class, PersonTab::class, RelationKind::class, LearnRound::class],
-    version = 8,
+    entities = [Person::class, Tab::class, Relationship::class, PersonTab::class, RelationKind::class, LearnRound::class, Event::class, EventPerson::class],
+    version = 9,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6, spec = PersonTabMigration::class), AutoMigration(from = 7, to = 8)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6, spec = PersonTabMigration::class), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -42,6 +43,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun relationKindDao(): RelationKindDao
 
     abstract fun learnRoundDao(): LearnRoundDao
+
+    abstract fun eventDao(): EventDao
 
     companion object {
         const val NAME = "namelist.db"

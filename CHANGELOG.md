@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org/) (ADR-026). Earlier builds were tagged by milestone (`m0` to `m9-rc1`).
 
+## 1.5.0 (not released)
+
+- Events: a new "Events" tab next to "People". Keep one short note for a day or an event: a text of up to 400 characters, or a voice note of up to 2 minutes.
+- A new event starts on today's date. You can change the day. The title and the people are optional.
+- See your events as a list by month or as a calendar with a dot on each day that has an event. Search finds titles, notes, people and days.
+- A person's profile lists the events they were at.
+- Backups include events and voice notes.
+
 ## 1.4.0 (2026-11-17)
 
 - Learn names: a new book button at the bottom left of the people list. A round shows 10 random people as flash cards: tags, Conversation Spark, where you met and notes on the front, the name on the back. Tap to turn the card, then say if you knew the name.

@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import com.michalmarcin.namelist.data.db.Event
+import com.michalmarcin.namelist.data.repo.EventsRepository
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,6 +33,8 @@ data class PersonDetailUiState(
     /** People this person can be linked to: everyone else, "Me" first. */
     val candidates: List<Person> = emptyList(),
     val relationMessage: AddResult? = null,
+    /** F40: the events this person was at, the newest first. */
+    val events: List<Event> = emptyList(),
     val isLoading: Boolean = true,
     val isDeleted: Boolean = false,
 )
@@ -40,6 +45,7 @@ class PersonDetailViewModel(
     private val relationships: RelationshipsRepository,
     relationTypes: RelationTypesRepository,
     handle: SavedStateHandle,
+    events: EventsRepository? = null,
 ) : ViewModel() {
 
     private val id = handle.toRoute<PersonRoute>().id
@@ -62,9 +68,11 @@ class PersonDetailViewModel(
         )
     }
 
+    private val personEvents = events?.observeForPerson(id) ?: flowOf(emptyList())
+
     val uiState: StateFlow<PersonDetailUiState> =
-        combine(base, relationships.observeFor(id), repository.observeEveryone(), message) { state, relations, everyone, msg ->
-            state.copy(relations = relations, candidates = everyone.filter { it.id != id }, relationMessage = msg)
+        combine(base, relationships.observeFor(id), repository.observeEveryone(), message, personEvents) { state, relations, everyone, msg, list ->
+            state.copy(relations = relations, candidates = everyone.filter { it.id != id }, relationMessage = msg, events = list)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PersonDetailUiState())
 
     fun addRelationship(otherId: Long, typeId: Long) {

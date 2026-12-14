@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.michalmarcin.namelist.data.db.AppDatabase
 import com.michalmarcin.namelist.data.db.RelationType
+import com.michalmarcin.namelist.data.repo.EventDraft
+import com.michalmarcin.namelist.data.repo.EventsRepository
 import com.michalmarcin.namelist.data.repo.PeopleRepository
 import com.michalmarcin.namelist.data.repo.PersonDraft
 import com.michalmarcin.namelist.data.repo.RelationTypesRepository
@@ -107,6 +109,38 @@ class BackupTest {
         assertArrayEquals(byteArrayOf(1, 2, 3, 4), photos.file("anna.jpg").readBytes())
         assertFalse("unused photo removed", photos.file("orphan.jpg").exists())
         assertEquals(1, db.personDao().getAll().count { it.isSelf })
+    }
+
+    @Test
+    fun eventsAndVoiceNotesSurviveExportAndImport() = runBlocking {
+        val voices = VoiceStore(File(context.cacheDir, "voice-backup-test").apply { deleteRecursively() })
+        val manager = BackupManager(context, db, photos, voices)
+        val events = EventsRepository(db.eventDao(), db.personDao(), deleteVoice = voices::delete)
+        val anna = people.save(0, "Anna", "")
+        voices.file("v1.m4a").writeBytes(byteArrayOf(9, 8, 7))
+        events.save(EventDraft(day = 20_000, title = "Market", note = "Mulled wine", peopleIds = listOf(anna)))
+        events.save(EventDraft(day = 20_001, voiceFile = "v1.m4a", voiceMillis = 42_000))
+        val out = ByteArrayOutputStream()
+        assertEquals(2, manager.export(out).events)
+        val before = db.eventDao().getAll() to db.eventDao().getAllLinks()
+
+        db.eventDao().deleteAll()
+        voices.delete("v1.m4a")
+        voices.file("stray.m4a").writeBytes(byteArrayOf(1))
+        assertEquals(2, manager.import(ByteArrayInputStream(out.toByteArray())).events)
+
+        assertEquals(before, db.eventDao().getAll() to db.eventDao().getAllLinks())
+        assertArrayEquals(byteArrayOf(9, 8, 7), voices.file("v1.m4a").readBytes())
+        // A voice file that no event uses is removed, like photos.
+        assertFalse(voices.file("stray.m4a").exists())
+    }
+
+    @Test
+    fun aBackupWithoutEventsImportsWithNoEvents() = runBlocking {
+        val data = seed()
+        EventsRepository(db.eventDao(), db.personDao()).save(EventDraft(day = 1, note = "will be replaced"))
+        backup.import(ByteArrayInputStream(data))
+        assertTrue(db.eventDao().getAll().isEmpty())
     }
 
     @Test

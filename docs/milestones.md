@@ -35,6 +35,7 @@ Each milestone ends with:
 | M19 | Line design | F32, F33, F34 | Light and dark Line theme, photos only, no initials, bundled fonts, black widgets. Release 1.3.0. |
 | M18 | Tags and relationship types | F29, F30, F31 | Tabs are tags with unique names; relationship types are edited in Settings; tag drop-down in the edit form; migration 6 to 7. Release 1.3.0. |
 | M20 | Learn names | F35 | Book button bottom left; rounds of 10 random flash cards (tags, spark, place, notes; name on the back); knew or did not know; saved results with a progress chart; migration 7 to 8. Release 1.4.0. |
+| M21 | Events | F36 to F40 | People · Events tabs; events list by month and calendar; new event on today's date, changeable; text note up to 400 characters with a warning; voice note up to 2 minutes; optional title and people; events in a person's profile; search; backup with voice files; migration 8 to 9. Release 1.5.0. |
 
 The app is useful after M1. The owner can stop after any milestone.
 

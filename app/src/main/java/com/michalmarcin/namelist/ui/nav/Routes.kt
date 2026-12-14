@@ -31,3 +31,14 @@ data class MapRoute(val focusId: Long = 0L)
 /** Learning with flash cards (F35). */
 @Serializable
 data object LearnRoute
+
+/** The Events tab (F37). */
+@Serializable
+data object EventsRoute
+
+@Serializable
+data class EventRoute(val id: Long)
+
+/** [id] = 0 creates a new event. */
+@Serializable
+data class EditEventRoute(val id: Long = 0L)

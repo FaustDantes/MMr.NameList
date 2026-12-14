@@ -8,6 +8,7 @@ Settings, Backup, Export writes one file. Import replaces all data with it. The 
 |---|---|
 | `backup.json` | All people, tags (`tabs`), relationship types and relationships |
 | `photos/<file name>` | One file per person photo, the same name as in `photoFile` |
+| `voice/<file name>` | One file per voice note of an event (`.m4a`), the same name as in `voiceFile` (since 1.5.0) |
 
 ## backup.json (version 1)
 
@@ -35,6 +36,7 @@ Settings, Backup, Export writes one file. Import replaces all data with it. The 
 - `relationTypes` (since 1.3.0, F30): `name` is null for a built-in type the user did not rename; `builtIn` is null for a type the user made. Built-in types have fixed ids 1 to 9.
 - A relationship names its type in `typeId`. `type` stays for older app versions: the built-in type, or `OTHER` for a type the user made.
 - A file without `relationTypes` (1.2.0 and older) gets the nine built-in types, and `type` is read by name. An unknown type reads as `OTHER`.
+- `events` (since 1.5.0, F36): `{ "id", "day", "title", "note", "voiceFile", "voiceMillis", "createdAt", "updatedAt", "people": [person ids] }`. `day` is days since 1970-01-01. An event has `note` or `voiceFile`, not both. A file without `events` imports with no events. An event with neither is dropped; links to people who are not in the file are dropped. Voice files that no event uses after an import are deleted.
 - Tags whose names differ only in case are merged on import (F29). The file format version stays 1: all new fields are optional, so older apps still read new files.
 
 ## Encrypted file (F17, ADR-028)

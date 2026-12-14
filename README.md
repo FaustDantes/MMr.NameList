@@ -2,7 +2,7 @@
 
 A simple Android app to remember the people you meet. All data stays on your phone.
 
-**Status:** 1.4.0 is the latest release. See the [changelog](CHANGELOG.md), [progress](docs/progress.md) and [releases](../../releases).
+**Status:** 1.4.0 is the latest release; 1.5.0 is in testing. See the [changelog](CHANGELOG.md), [progress](docs/progress.md) and [releases](../../releases).
 
 <table>
   <tr>
@@ -38,6 +38,7 @@ The future of remembering people should not need a social network, an account or
 - **Groups:** tags such as Work, Family or Gym; a person can have several.
 - **Relationships:** who is whose sibling, colleague or partner, with your own relationship types.
 - **Finding people again:** search over every field and every date; sort A to Z or in your own order; a world map from a person's place.
+- **Events:** one short note for a day or an event, as text (up to 400 characters) or a voice note (up to 2 minutes), with the people who were there; as a list or a calendar.
 - **Learning names:** rounds of 10 flash cards with random people; the details are on the front, the name is on the back; a chart shows your progress.
 - **Clean-up:** an archive for people you do not see any more.
 
@@ -94,6 +95,7 @@ The app stays small on purpose. Ideas for later, not promises:
 | Details | Conversation Spark, native language, date of birth, education, current work, date of first meeting, last updated |
 | Look | "Line" design: white or black, thin lines, one blue accent; light, dark or system theme; English, Slovak, Czech |
 | Widget | Add a person from the home screen; 1 x 1, 4 x 1 and 4 x 2 |
+| Events | A note or voice note for a day or an event, list and calendar, optional people |
 | Learning | Flash cards with 10 random people, knew or did not know, saved results and a progress chart |
 
 Full list with IDs: [docs/requirements.md](docs/requirements.md).
@@ -106,7 +108,7 @@ Kotlin, Jetpack Compose, Material 3, Room. Built and tested in GitHub Actions. N
 
 | Document | Content |
 |---|---|
-| [Requirements](docs/requirements.md) | What the app must do (F1 to F35, N1 to N5) |
+| [Requirements](docs/requirements.md) | What the app must do (F1 to F40, N1 to N5) |
 | [Architecture](docs/architecture.md) | Stack, layers, data model, platform decisions, open decisions |
 | [Design](docs/design.md) | Theme, colors, components, accessibility |
 | [Milestones](docs/milestones.md) | Build plan M0 to M7, "done when" criteria, screenshot rules |

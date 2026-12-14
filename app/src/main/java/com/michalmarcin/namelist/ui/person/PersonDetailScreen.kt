@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,8 @@ import com.michalmarcin.namelist.R
 import com.michalmarcin.namelist.ui.archive.ArchiveAge
 import com.michalmarcin.namelist.ui.archive.text
 import com.michalmarcin.namelist.data.db.Person
+import com.michalmarcin.namelist.data.db.Event
+import com.michalmarcin.namelist.data.repo.EventRules
 import com.michalmarcin.namelist.ui.AppViewModelFactory
 import com.michalmarcin.namelist.ui.components.Avatar
 import com.michalmarcin.namelist.ui.components.hasPhoto
@@ -70,6 +73,7 @@ fun PersonDetailRoute(
     onEdit: (Long) -> Unit,
     onOpenPerson: (Long) -> Unit,
     onShowOnMap: (Long) -> Unit,
+    onOpenEvent: (Long) -> Unit = {},
     viewModel: PersonDetailViewModel = viewModel(factory = AppViewModelFactory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -83,6 +87,7 @@ fun PersonDetailRoute(
         onOpenMap = { person -> openMap(context, person) },
         onOpenPerson = onOpenPerson,
         onShowOnMap = onShowOnMap,
+        onOpenEvent = onOpenEvent,
         onAddRelationship = viewModel::addRelationship,
         onChangeRelationshipType = viewModel::changeRelationshipType,
         onRemoveRelationship = viewModel::removeRelationship,
@@ -101,6 +106,7 @@ fun PersonDetailScreen(
     onOpenMap: (Person) -> Unit = {},
     onOpenPerson: (Long) -> Unit = {},
     onShowOnMap: (Long) -> Unit = {},
+    onOpenEvent: (Long) -> Unit = {},
     onAddRelationship: (Long, Long) -> Unit = { _, _ -> },
     onChangeRelationshipType: (Long, Long) -> Unit = { _, _ -> },
     onRemoveRelationship: (Long) -> Unit = {},
@@ -159,6 +165,11 @@ fun PersonDetailScreen(
                     onChangeType = { changing = it },
                     onRemove = { onRemoveRelationship(it.id) },
                 )
+                // F40: the events this person was at.
+                if (state.events.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    PersonEventsSection(state.events, onOpenEvent)
+                }
             }
         }
     }
@@ -375,6 +386,35 @@ private fun PersonDetailContent(
             )
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun PersonEventsSection(events: List<Event>, onOpenEvent: (Long) -> Unit) {
+    DetailSection(title = stringResource(R.string.person_events), modifier = Modifier.testTag("personEvents")) {
+        events.forEach { event ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenEvent(event.id) }
+                    .padding(vertical = 8.dp)
+                    .testTag("personEvent-${event.id}"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    formatEpochDay(event.day),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    EventRules.headline(event) ?: stringResource(R.string.event_voice_note),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 

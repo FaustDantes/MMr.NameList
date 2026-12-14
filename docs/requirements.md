@@ -147,3 +147,18 @@ On the first start, a dialog with four points says what the app does and how it 
 
 ### F35 Learn names with flash cards (added by the owner on 2026-11-17)
 A book button at the bottom left of the people list opens learning. A round has 10 cards with random people in a random order (fewer when fewer people can be on a card). The front of a card shows the person's tags, the Conversation Spark first, then where you met, and the notes at the bottom. A tap flips the card to the name. The user then says if they knew it. People with none of spark, place and notes are not on cards. After the round the app shows the score, the change against the last round, a chart of all rounds (time on the bottom axis, score on the left axis) and the people to learn again. Results are saved. See ADR-042.
+
+### F36 Events: one note for a day or an event (added by the owner on 2026-12-13)
+An event has a day, an optional title, one short note (text or voice) and optional people. Save needs a text note or a voice note. See ADR-043.
+
+### F37 Events tab: list and calendar
+"People · Events" tabs under the title. The Events tab shows a list grouped by month (newest first) or a month calendar with a dot on each day that has an event; the user switches between them and the app keeps the choice. Search finds title, note, people and day.
+
+### F38 Day and note limit
+A new event starts with today's date ("Today" tag); the user can change it, but not to a day after today. A text note has at most 400 characters. Over the limit the counter turns red, a message says by how much, a notice shows, and Save is off.
+
+### F39 Voice note
+Instead of text, the user can record a voice note of at most 2 minutes. It replaces the text note. The microphone permission is asked on the first recording; without it, text notes still work. Voice notes stay on the phone and go into the backup.
+
+### F40 People at an event
+The user can add people to an event, or none. A person's profile lists their events. Deleting a person removes only the link.

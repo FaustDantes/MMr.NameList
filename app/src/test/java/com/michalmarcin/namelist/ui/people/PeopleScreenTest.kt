@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
@@ -103,6 +104,20 @@ class PeopleScreenTest {
         assertTrue(learn.right < add.left)
         compose.onNodeWithContentDescription("Learn names").performClick()
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun theEventsTabOpensEvents() {
+        var events = 0
+        compose.setContent {
+            NameListTheme(dynamicColor = false) {
+                PeopleScreen(PeopleUiState(people = SampleData.people, isLoading = false), {}, {}, {}, {}, onEvents = { events++ })
+            }
+        }
+        // F37: People is open; Events opens the events.
+        compose.onNodeWithTag("section-people").assertIsSelected()
+        compose.onNodeWithTag("section-events").performClick()
+        assertEquals(1, events)
     }
 
     @Test

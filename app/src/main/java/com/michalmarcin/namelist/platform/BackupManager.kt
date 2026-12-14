@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.michalmarcin.namelist.data.db.AppDatabase
 import com.michalmarcin.namelist.data.db.Converters
+import com.michalmarcin.namelist.data.db.Event
+import com.michalmarcin.namelist.data.db.EventPerson
 import com.michalmarcin.namelist.data.db.Person
 import com.michalmarcin.namelist.data.db.PersonTab
 import com.michalmarcin.namelist.data.db.RelationKind
@@ -29,7 +31,7 @@ import java.util.zip.ZipOutputStream
 
 class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-data class BackupSummary(val people: Int, val tabs: Int, val relationships: Int, val photos: Int)
+data class BackupSummary(val people: Int, val tabs: Int, val relationships: Int, val photos: Int, val events: Int = 0)
 
 /**
  * Export and import of all data as one .zip file (F12). Format: docs/backup-format.md.
@@ -39,6 +41,7 @@ class BackupManager(
     private val context: Context,
     private val db: AppDatabase,
     private val photos: PhotoStore,
+    private val voices: VoiceStore = VoiceStore.inApp(context),
 ) {
 
     /** Writes the backup to [uri]. With a [password] the file is encrypted (F17). */
@@ -70,6 +73,8 @@ class BackupManager(
         val types = db.relationKindDao().getAll()
         val builtInOf = types.associate { it.id to it.builtIn }
         val tabLinks = db.personDao().getAllTabLinks().groupBy({ it.personId }, { it.tabId })
+        val events = db.eventDao().getAll()
+        val eventPeople = db.eventDao().getAllLinks().groupBy({ it.eventId }, { it.personId })
         val json = JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
@@ -78,6 +83,7 @@ class BackupManager(
             .put("people", JSONArray(people.map { it.toJson(tabLinks[it.id].orEmpty()) }))
             .put("relationTypes", JSONArray(types.map { it.toJson() }))
             .put("relationships", JSONArray(links.map { it.toJson(builtInOf[it.typeId]) }))
+            .put("events", JSONArray(events.map { it.toJson(eventPeople[it.id].orEmpty()) }))
         var photoCount = 0
         val target = if (password == null) output else BackupCrypto.encrypt(output, password)
         ZipOutputStream(target).use { zip ->
@@ -93,8 +99,16 @@ class BackupManager(
                     photoCount++
                 }
             }
+            events.mapNotNull { it.voiceFile }.distinct().forEach { name ->
+                val file = voices.file(name)
+                if (file.isFile) {
+                    zip.putNextEntry(ZipEntry(VOICE_PREFIX + name))
+                    file.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
         }
-        BackupSummary(people.count { !it.isSelf }, tabs.size, links.size, photoCount)
+        BackupSummary(people.count { !it.isSelf }, tabs.size, links.size, photoCount, events.size)
     }
 
     /**
@@ -106,6 +120,8 @@ class BackupManager(
         try {
             var json: String? = null
             val staged = mutableListOf<String>()
+            val voiceStaging = File(staging, "voice").apply { mkdirs() }
+            val stagedVoices = mutableListOf<String>()
             val buffered = BufferedInputStream(input)
             buffered.mark(BackupCrypto.MAGIC.size)
             val head = ByteArray(BackupCrypto.MAGIC.size)
@@ -133,6 +149,13 @@ class BackupManager(
                                     staged += photo
                                 }
                             }
+                            name.startsWith(VOICE_PREFIX) -> {
+                                val voice = name.removePrefix(VOICE_PREFIX)
+                                if (SAFE_NAME.matches(voice)) {
+                                    File(voiceStaging, voice).outputStream().use { zip.copyTo(it) }
+                                    stagedVoices += voice
+                                }
+                            }
                         }
                     }
                 }
@@ -146,6 +169,7 @@ class BackupManager(
             val data = parse(json ?: throw BackupException("No $JSON_ENTRY in the file"))
 
             db.withTransaction {
+                db.eventDao().deleteAll()
                 db.relationshipDao().deleteAll()
                 db.relationKindDao().deleteAll()
                 db.personDao().deleteAll()
@@ -155,6 +179,8 @@ class BackupManager(
                 db.personDao().insertAll(data.people)
                 db.personDao().insertTabLinks(data.tabLinks)
                 db.relationshipDao().insertAll(data.relationships)
+                db.eventDao().insertAll(data.events)
+                db.eventDao().insertLinks(data.eventPeople)
                 if (data.people.none { it.isSelf }) {
                     db.personDao().insert(Person(name = AppDatabase.SELF_NAME, isSelf = true, createdAt = System.currentTimeMillis()))
                 }
@@ -164,8 +190,12 @@ class BackupManager(
             staged.forEach { name -> File(staging, name).copyTo(photos.file(name), overwrite = true) }
             val used = data.people.mapNotNull { it.photoFile }.toSet()
             photos.directory.listFiles()?.filter { it.name !in used }?.forEach { it.delete() }
+            // Voice notes (F39) the same way.
+            stagedVoices.forEach { name -> File(voiceStaging, name).copyTo(voices.file(name), overwrite = true) }
+            val usedVoices = data.events.mapNotNull { it.voiceFile }.toSet()
+            voices.directory.listFiles()?.filter { it.name !in usedVoices }?.forEach { it.delete() }
 
-            BackupSummary(data.people.count { !it.isSelf }, data.tabs.size, data.relationships.size, staged.size)
+            BackupSummary(data.people.count { !it.isSelf }, data.tabs.size, data.relationships.size, staged.size, data.events.size)
         } finally {
             staging.deleteRecursively()
         }
@@ -177,6 +207,8 @@ class BackupManager(
         val relationships: List<Relationship>,
         val tabLinks: List<PersonTab>,
         val relationTypes: List<RelationKind>,
+        val events: List<Event> = emptyList(),
+        val eventPeople: List<EventPerson> = emptyList(),
     )
 
     private fun parse(text: String): Data = try {
@@ -208,8 +240,17 @@ class BackupManager(
             (many ?: listOfNotNull(person.optLongOrNull("tabId"))).mapNotNull { tabAlias[it] }
                 .filter { it in tabIds }.distinct().map { PersonTab(personId, it) }
         }
+        // F36: events since 1.5.0. Older files have none. An event without a note and without a voice file is dropped.
+        val eventJson = root.optJSONArray("events")?.objects().orEmpty()
+        val events = eventJson.map { it.toEvent() }.filter { it.note != null || it.voiceFile != null }.distinctBy { it.id }
+        val eventIds = events.map { it.id }.toSet()
+        val eventPeople = eventJson.flatMap { event ->
+            val eventId = event.getLong("id")
+            val list = event.optJSONArray("people") ?: JSONArray()
+            (0 until list.length()).map { EventPerson(eventId, list.getLong(it)) }
+        }.filter { it.eventId in eventIds && it.personId in ids }.distinct()
         // The old single column is not used any more (ADR-035).
-        Data(tabs, people.map { it.copy(tabId = null) }, links, tabLinks, relationTypes)
+        Data(tabs, people.map { it.copy(tabId = null) }, links, tabLinks, relationTypes, events, eventPeople)
     } catch (e: JSONException) {
         throw BackupException("Damaged backup data", e)
     }
@@ -298,6 +339,31 @@ class BackupManager(
         )
     }
 
+    private fun Event.toJson(peopleIds: List<Long>) = JSONObject()
+        .put("id", id)
+        .put("day", day)
+        .put("title", title ?: JSONObject.NULL)
+        .put("note", note ?: JSONObject.NULL)
+        .put("voiceFile", voiceFile ?: JSONObject.NULL)
+        .put("voiceMillis", voiceMillis ?: JSONObject.NULL)
+        .put("createdAt", createdAt)
+        .put("updatedAt", updatedAt)
+        .put("people", JSONArray(peopleIds.sorted()))
+
+    private fun JSONObject.toEvent(): Event {
+        val voice = optStringOrNull("voiceFile")?.takeIf { SAFE_NAME.matches(it) }
+        return Event(
+            id = getLong("id"),
+            day = getLong("day"),
+            title = optStringOrNull("title"),
+            note = if (voice != null) null else optStringOrNull("note"),
+            voiceFile = voice,
+            voiceMillis = if (voice != null) optLongOrNull("voiceMillis") else null,
+            createdAt = optLong("createdAt"),
+            updatedAt = optLong("updatedAt"),
+        )
+    }
+
     private fun JSONObject.optStringOrNull(key: String): String? = if (isNull(key) || !has(key)) null else getString(key)
 
     private fun JSONObject.optLongOrNull(key: String): Long? = if (isNull(key) || !has(key)) null else getLong(key)
@@ -309,6 +375,7 @@ class BackupManager(
         const val VERSION = 1
         const val JSON_ENTRY = "backup.json"
         const val PHOTO_PREFIX = "photos/"
+        const val VOICE_PREFIX = "voice/"
         private val SAFE_NAME = Regex("(?!\\.+$)[A-Za-z0-9._-]{1,100}")
         private val converters = Converters()
     }

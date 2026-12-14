@@ -10,6 +10,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** What the export does about encryption (F17): ask each time, or always or never encrypt. */
 enum class EncryptChoice { ASK, ALWAYS, NEVER }
 
+/** F37: how the events show, as a list by month or as a calendar. The app keeps the last choice. */
+enum class EventsView { LIST, CALENDAR }
+
 /** App settings in SharedPreferences (ADR-020): theme and the export encryption default. */
 class SettingsStore(context: Context) {
 
@@ -50,6 +53,17 @@ class SettingsStore(context: Context) {
         introState.value = true
     }
 
+    private val eventsViewState = MutableStateFlow(
+        EventsView.entries.firstOrNull { it.name == prefs.getString(KEY_EVENTS_VIEW, null) } ?: EventsView.LIST,
+    )
+
+    val eventsView: StateFlow<EventsView> = eventsViewState.asStateFlow()
+
+    fun setEventsView(view: EventsView) {
+        prefs.edit().putString(KEY_EVENTS_VIEW, view.name).apply()
+        eventsViewState.value = view
+    }
+
     fun setTheme(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME, mode.name).apply()
         themeState.value = mode
@@ -68,5 +82,6 @@ class SettingsStore(context: Context) {
         private const val KEY_THEME = "theme"
         private const val KEY_ENCRYPT = "encrypt_backup"
         private const val KEY_INTRO_SEEN = "intro_seen"
+        private const val KEY_EVENTS_VIEW = "events_view"
     }
 }
