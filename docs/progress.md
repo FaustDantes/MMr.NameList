@@ -20,8 +20,18 @@ The agent updates this file at the end of each session. Newest entry first.
 | M14 Widget, M15 Big add button | approved | v1.2.0 | 2026-11-15 |
 | M16 to M19 Same name, tags, Line design, welcome | approved | v1.3.0 | 2026-11-17 |
 | M20 Learn names | approved | v1.4.0 | 2026-11-17 |
+| M21 Events | review | v1.5.0-rc1 | 2026-12-14 |
 
 ## Log
+
+### 2026-12-14 (M21, F36 to F40 events, owner request)
+
+- Owner asked on 2026-12-13 for a place to keep one note for a day or an event. Designs on the canvas ("Events" section, dark and light). Owner answers: list and calendar both; voice note up to 2 minutes; warning over 400 characters (no hard stop); title not needed; people optional. "Go" on 2026-12-14.
+- ADR-043: tables `event` and `event_person`, schema 9 (auto migration 8 to 9); People and Events tabs; list by month or calendar (choice kept); today's date by default, no future days; text note or voice note (AAC .m4a, 64 kbit/s), never both; microphone permission on the first recording; events in a person's profile; search; backup with `events` and `voice/` entries.
+- Decision without an answer from the owner: Save needs a text note or a voice note. I proposed it, and the owner said "Go".
+- Not built: a real waveform (the design showed one; the app shows the length and a play button). The people picker has no search yet.
+- Tests: 300 pass in CI (first run: 1 failure in a fake recorder of a test, fixed). Build and lint pass. Schema 9.json from ci-outputs committed.
+- Check on the phone: microphone permission prompt and refusal; recording to 2:00 stops by itself; playback; a note over 400 characters; the calendar on the first day of the week; a backup and import with a voice note.
 
 ### 2026-11-17 (release 1.4.0)
 
