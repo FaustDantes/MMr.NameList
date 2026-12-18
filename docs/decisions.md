@@ -404,3 +404,30 @@ Decision:
 - No new dependency: MediaRecorder and MediaPlayer are platform APIs.
 Reason: The owner asked for a place to keep one short note for a day or an event, with an optional voice note, on 2026-12-13, and approved the design on the canvas with list and calendar.
 Alternatives: A day journal with one note per date (cannot hold two events on one day, no people). Notes on a person's timeline (an event with five people would need five copies). Text and voice together (owner chose one or the other). Cutting the text at 400 (owner chose the warning).
+
+## ADR-044: Events tab in the person profile
+
+Date: 2026-12-18
+Status: accepted
+Decision:
+- The profile gets text tabs "Details" and "Events <count>" under the name, in the same style as "People · Events" (ADR-043). Details is open first; the open tab survives rotation. "Me" has no tabs and no add icon.
+- A new event can start from the profile in two places: a calendar-plus icon in the top bar (on both tabs) and an "Add event with <first name>" button at the top of the Events tab (owner approved both on 2026-12-18). Both open the normal event form with the person already in People; the user can remove them.
+- The Events tab lists the person's events newest first, grouped by month, with the same row as the Events list; the row names only the other people.
+- The section "Events" at the end of Details (M21) is removed; the tab replaces it.
+Reason: Owner request and approval of the canvas designs G01 to G04 on 2026-12-18.
+Alternatives: A plus on each row of the People list (noisy, easy to tap by mistake).
+
+## ADR-045: End-to-end tests on an emulator
+
+Date: 2026-12-18
+Status: accepted
+Decision:
+- Instrumented tests in `app/src/androidTest` with Compose UI test and UI Automator (for the system permission dialog), run by `connectedDebugAndroidTest` on an Android 15 (API 35) x86_64 emulator in GitHub Actions (`.github/workflows/e2e.yml`, reactivecircus/android-emulator-runner v2.38.0).
+- The AndroidX Test Orchestrator with `clearPackageData`: each test starts with an empty app, like a new install.
+- Tests marked `@Smoke` run on every push to `dev`; all tests run with `gh workflow run e2e.yml --ref dev -f suite=full`, before a release. The run summary has a table with each test and its status; the log has one line per test (`E2E PASS ...`).
+- The E2E workflow is separate from "Android CI", so a review build or a release does not wait for the emulator.
+- The update test writes the app's database in the format of version 1, then starts the app, so every migration runs on the emulator's real SQLite.
+- New test-only dependencies (versions read with the "Versions probe" workflow on 2026-12-18): androidx.test:runner 1.7.0, androidx.test:rules 1.7.0, androidx.test:orchestrator 1.6.1, androidx.test.services:test-services 1.6.0, androidx.test.uiautomator:uiautomator 2.4.1. None is in the app APK.
+- Not automated: the home-screen widget, backup through the system file picker, the camera and the photo picker. They stay manual checks.
+Reason: Owner request on 2026-12-18. Robolectric cannot test permission dialogs, real recording and the update of an installed app.
+Alternatives: Maestro flows (a second tool and language). Running E2E inside "Android CI" (every review build would wait 10 to 20 minutes for the emulator).

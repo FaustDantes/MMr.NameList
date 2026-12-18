@@ -24,6 +24,9 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode
         versionName = ciVersionName
+        // End-to-end tests (ADR-045): each test starts with an empty app, like a new install.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     signingConfigs {
@@ -59,12 +62,17 @@ android {
         getByName("debug") {
             assets.directories.add("$projectDir/schemas")
         }
+        getByName("androidTest") {
+            assets.directories.add("$projectDir/schemas")
+        }
     }
 
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
         }
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+        animationsDisabled = true
     }
 }
 
@@ -108,6 +116,17 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.room.testing)
+
+    // End-to-end tests on an emulator (ADR-045).
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.uiautomator)
+    androidTestImplementation(libs.room.testing)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
 }
 
 // Full failure output in CI logs, so an agent can read the cause without the HTML report.

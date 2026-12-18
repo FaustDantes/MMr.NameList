@@ -13,7 +13,7 @@ MMr.NameList is a simple Android app to remember people. Kotlin, Jetpack Compose
 3. [docs/architecture.md](docs/architecture.md): stack, layers, data model, platform decisions.
 4. [docs/design.md](docs/design.md): visual rules.
 5. [docs/decisions.md](docs/decisions.md): decisions already made. Do not reopen them without the owner.
-6. [docs/requirements.md](docs/requirements.md): feature IDs (F1 to F40, N1 to N5).
+6. [docs/requirements.md](docs/requirements.md): feature IDs (F1 to F41, N1 to N5).
 
 If two documents disagree, stop and ask the owner.
 
@@ -24,11 +24,13 @@ If two documents disagree, stop and ask the owner.
 | Build debug APK | `./gradlew assembleDebug` |
 | Unit and UI tests | `./gradlew testDebugUnitTest` |
 | Lint | `./gradlew lintDebug` |
+| End-to-end tests (emulator) | `./gradlew connectedDebugAndroidTest` (in CI: workflow "End-to-end tests", ADR-045) |
 
 ## Reading CI results
 
 - Logs: `gh api repos/FaustDantes/MMr.NameList/actions/jobs/<job-id>/logs`. Test failures print in full.
 - New Room schema files: CI force-pushes them to the `ci-outputs` branch on each run (`git clone -b ci-outputs ...`). Copy new versions into `app/schemas/` and commit them.
+- End-to-end tests: the workflow "End-to-end tests" prints one line per test (`E2E PASS` or `E2E FAIL`) and a notice with the counts. Smoke tests run on each push to `dev`; run the full set with `gh workflow run e2e.yml --ref dev -f suite=full` before a release.
 - Screenshots: only the README screenshots, made by `ScreenshotsTest` and pushed to `ci-outputs` (ADR-040). The owner stopped per-milestone screenshots after M3 (ADR-019).
 
 ## Publishing a release

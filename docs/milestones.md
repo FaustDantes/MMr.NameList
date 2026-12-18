@@ -36,6 +36,8 @@ Each milestone ends with:
 | M18 | Tags and relationship types | F29, F30, F31 | Tabs are tags with unique names; relationship types are edited in Settings; tag drop-down in the edit form; migration 6 to 7. Release 1.3.0. |
 | M20 | Learn names | F35 | Book button bottom left; rounds of 10 random flash cards (tags, spark, place, notes; name on the back); knew or did not know; saved results with a progress chart; migration 7 to 8. Release 1.4.0. |
 | M21 | Events | F36 to F40 | People · Events tabs; events list by month and calendar; new event on today's date, changeable; text note up to 400 characters with a warning; voice note up to 2 minutes; optional title and people; events in a person's profile; search; backup with voice files; migration 8 to 9. Release 1.5.0. |
+| M22 | Events in the profile | F41 | Details and Events tabs in the profile with the event count; add-event icon in the top bar and button in the Events tab, person already added. Release 1.5.0. |
+| M23 | End-to-end tests | - | Instrumented tests on an emulator in GitHub Actions: smoke set on every push to dev, full set on demand; status table in the run summary (docs/e2e-tests.md). |
 
 The app is useful after M1. The owner can stop after any milestone.
 

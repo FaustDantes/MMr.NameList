@@ -1,0 +1,92 @@
+name: End-to-end tests
+
+# ADR-045: the app on a real Android emulator. Smoke tests on every push to dev,
+# the full set on demand before a release (gh workflow run e2e.yml --ref dev -f suite=full).
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'smoke or full'
+        required: false
+        default: 'full'
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUITE: ${{ inputs.suite || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the app and the tests
+        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest
+
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          # Audio stays on: the voice note tests record from the emulator's microphone.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          script: |
+            if [ "$SUITE" = "full" ]; then FILTER=""; else FILTER="-Pandroid.testInstrumentationRunnerArguments.annotation=com.michalmarcin.namelist.e2e.Smoke"; fi
+            ./gradlew --stacktrace connectedDebugAndroidTest $FILTER
+
+      - name: Test status
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          rows, t, f, s = [], 0, 0, 0
+          for x in sorted(glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True)):
+              for case in ET.parse(x).getroot().iter("testcase"):
+                  name = case.get("classname", "").split(".")[-1] + " > " + case.get("name", "")
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      status, f = "FAIL", f + 1
+                      msg = (case.find("failure") if case.find("failure") is not None else case.find("error")).get("message", "")
+                  elif case.find("skipped") is not None:
+                      status, s, msg = "SKIP", s + 1, ""
+                  else:
+                      status, msg = "PASS", ""
+                  t += 1
+                  rows.append((name, status, msg.splitlines()[0][:160] if msg else ""))
+                  print(f"E2E {status} {name} {msg.splitlines()[0][:300] if msg else ''}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(f"## End-to-end tests ({os.environ['SUITE']})\n\n| Test | Status | Message |\n|---|---|---|\n")
+              for n, st, m in rows:
+                  out.write(f"| {n} | {st} | {m} |\n")
+          print(f"::notice title=e2e::{os.environ['SUITE']}: {t} tests, {t - f - s} passed, {f} failed, {s} skipped")
+          PY
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
