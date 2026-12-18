@@ -66,7 +66,11 @@ jobs:
                   name = case.get("classname", "").split(".")[-1] + " > " + case.get("name", "")
                   if case.find("failure") is not None or case.find("error") is not None:
                       status, f = "FAIL", f + 1
-                      msg = (case.find("failure") if case.find("failure") is not None else case.find("error")).get("message", "")
+                      node = case.find("failure") if case.find("failure") is not None else case.find("error")
+                      msg = node.get("message") or (node.text or "")
+                      # The first lines of the stack trace, so an agent can read the cause in the log.
+                      for line in (node.text or "").splitlines()[:12]:
+                          print(f"E2E TRACE {name} | {line.strip()[:300]}")
                   elif case.find("skipped") is not None:
                       status, s, msg = "SKIP", s + 1, ""
                   else:

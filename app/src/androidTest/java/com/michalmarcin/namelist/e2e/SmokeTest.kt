@@ -73,7 +73,7 @@ class SmokeTest {
         robot.waitForTag("profileTabs")
         robot.click("profileTab-events")
         robot.waitForText("Lunch at the market")
-        robot.tag("profileEventCount").assertTextEquals("1")
+        compose.onNodeWithTag("profileEventCount", useUnmergedTree = true).assertTextEquals("1")
     }
 
     @Test
