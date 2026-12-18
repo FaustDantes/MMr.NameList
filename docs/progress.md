@@ -21,8 +21,18 @@ The agent updates this file at the end of each session. Newest entry first.
 | M16 to M19 Same name, tags, Line design, welcome | approved | v1.3.0 | 2026-11-17 |
 | M20 Learn names | approved | v1.4.0 | 2026-11-17 |
 | M21 Events | review | v1.5.0-rc1 | 2026-12-14 |
+| M22 Events in the profile, M23 End-to-end tests | review | v1.5.0-rc2 | 2026-12-18 |
 
 ## Log
+
+### 2026-12-18 (M22 F41 events in the profile, M23 end-to-end tests)
+
+- Owner approved the canvas designs G01 to G04 and asked for E2E tests with a status. Open questions (only one plus, the count, smoke on each push, tool A or B) had no answer; I took my recommendations: both plus places, the count stays, smoke on each push to dev, instrumented tests (option A). ADR-044, ADR-045.
+- M22: Details and Events tabs in the profile (not for "Me"), calendar-plus icon in the top bar, "Add event with <name>" in the Events tab; the event form starts with the person. The Events section at the end of Details is removed.
+- M23: 15 end-to-end tests (docs/e2e-tests.md), workflow "End-to-end tests" on an API 35 emulator, orchestrator clears the app before each test. Versions read with the "Versions probe" workflow (it now also reads the test libraries and the emulator action).
+- E2E results: run 1 (full) failed to compile (private API); run 2: 9 of 15 passed, the 6 failures printed no cause (one was a real test bug, the event count read from the merged tree; the other 5 passed later without a change, cause not proven); runs 3 and 4 (full): 15 of 15 passed. The status step now prints the first lines of each failure.
+- Unit and UI tests: 306 pass in CI. Build and lint pass.
+- Not automated: backup through the system file picker, the widget, camera and photo picker.
 
 ### 2026-12-14 (M21, F36 to F40 events, owner request)
 
