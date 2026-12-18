@@ -45,7 +45,6 @@ fun AppNavHost(startWithAdd: Boolean = false, onExit: () -> Unit = {}) {
                 onSettings = { nav.navigate(SettingsRoute) },
                 onAddEvent = { nav.navigate(EditEventRoute()) },
                 onOpenEvent = { id -> nav.navigate(EventRoute(id)) },
-                onAddEvent = { id -> nav.navigate(EditEventRoute(personId = id)) },
             )
         }
         composable<EventRoute> {
@@ -71,6 +70,7 @@ fun AppNavHost(startWithAdd: Boolean = false, onExit: () -> Unit = {}) {
                 onOpenPerson = { id -> nav.navigate(PersonRoute(id)) },
                 onShowOnMap = { id -> nav.navigate(MapRoute(id)) },
                 onOpenEvent = { id -> nav.navigate(EventRoute(id)) },
+                onAddEvent = { id -> nav.navigate(EditEventRoute(personId = id)) },
             )
         }
         composable<ArchiveRoute> {
