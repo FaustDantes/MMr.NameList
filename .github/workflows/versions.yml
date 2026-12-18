@@ -40,8 +40,14 @@ jobs:
           add room3 "$(curl -fsSL $G/androidx/room3/room3-runtime/maven-metadata.xml 2>/dev/null | grep -o '<latest>[^<]*' | cut -d'>' -f2)"
           add tink "$(latest $C/com/google/crypto/tink/tink-android/maven-metadata.xml)"
           add junit4 "$(latest $C/junit/junit/maven-metadata.xml)"
+          add testRunner "$(latest $G/androidx/test/runner/maven-metadata.xml)"
+          add testRules "$(latest $G/androidx/test/rules/maven-metadata.xml)"
+          add testCore "$(latest $G/androidx/test/core/maven-metadata.xml)"
+          add orchestrator "$(latest $G/androidx/test/orchestrator/maven-metadata.xml)"
+          add testServices "$(latest $G/androidx/test/services/test-services/maven-metadata.xml)"
+          add uiautomator "$(latest $G/androidx/test/uiautomator/uiautomator/maven-metadata.xml)"
           add gradle "$(curl -fsSL https://services.gradle.org/versions/current | grep -o '"version" *: *"[^"]*"' | cut -d'"' -f4)"
-          for a in actions/checkout actions/setup-java gradle/actions actions/upload-artifact; do
+          for a in actions/checkout actions/setup-java gradle/actions actions/upload-artifact reactivecircus/android-emulator-runner; do
             add "$a" "$(curl -fsSL -H 'Accept: application/vnd.github+json' https://api.github.com/repos/$a/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)"
           done
           echo "::notice title=versions::$out"
