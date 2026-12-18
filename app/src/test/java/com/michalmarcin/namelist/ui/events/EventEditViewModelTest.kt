@@ -58,9 +58,9 @@ class EventEditViewModelTest {
     }
 
     /** Through a ViewModelStore, so clearing it runs onCleared like leaving the screen. */
-    private fun viewModel(id: Long = 0L): EventEditViewModel {
+    private fun viewModel(id: Long = 0L, personId: Long = 0L): EventEditViewModel {
         val factory = viewModelFactory {
-            initializer { EventEditViewModel(repo, voices, recorder, player, SavedStateHandle(mapOf("id" to id)), today = { TODAY }, clock = { clock }) }
+            initializer { EventEditViewModel(repo, voices, recorder, player, SavedStateHandle(mapOf("id" to id, "personId" to personId)), today = { TODAY }, clock = { clock }) }
         }
         return ViewModelProvider.create(store, factory)[EventEditViewModel::class]
     }
@@ -160,6 +160,18 @@ class EventEditViewModelTest {
         val state = vm.uiState.await { it.form.message != null }
         assertFalse(state.form.recording)
         assertEquals(EventMessage.RECORD_FAILED, state.form.message)
+    }
+
+    @Test
+    fun aNewEventFromAProfileHasThatPerson() {
+        val anna = runBlocking { db.personDao().insert(Person(name = "Anna", sortIndex = 1)) }
+        val vm = viewModel(personId = anna)
+        assertEquals(listOf("Anna"), vm.uiState.await { it.chosen.isNotEmpty() }.chosen.map { it.name })
+        vm.onNoteChange("Lunch")
+        vm.uiState.await { it.form.note == "Lunch" }
+        vm.save()
+        vm.uiState.await { it.form.saved }
+        assertEquals(listOf(anna), runBlocking { repo.peopleOf(repo.observeItems().first().single().event.id) })
     }
 
     @Test

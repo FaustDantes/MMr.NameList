@@ -340,5 +340,10 @@
     <string name="done">Hotovo</string>
     <string name="delete_event_title">Smazat tuto událost?</string>
     <string name="delete_event_body">Poznámka nebo hlasová poznámka se smaže. Lidé zůstanou.</string>
-    <string name="person_events">Události</string>
+    <!-- F41: události v profilu osoby -->
+    <string name="profile_tab_details">Podrobnosti</string>
+    <string name="profile_tab_events">Události</string>
+    <string name="add_event_with">Přidat událost: %1$s</string>
+    <string name="person_no_events_title">Zatím žádné události: %1$s</string>
+    <string name="person_no_events_body">Zapište si krátkou poznámku nebo hlasovou poznámku o dni, který jste strávili spolu.</string>
 </resources>

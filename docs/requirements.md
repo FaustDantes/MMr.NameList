@@ -162,3 +162,6 @@ Instead of text, the user can record a voice note of at most 2 minutes. It repla
 
 ### F40 People at an event
 The user can add people to an event, or none. A person's profile lists their events. Deleting a person removes only the link.
+
+### F41 Events in the person profile (added by the owner on 2026-12-18)
+The profile has two tabs, "Details" and "Events" with the number of events. The Events tab lists the person's events, newest first, by month, with the other people at each. A calendar-plus icon in the top bar and an "Add event with <name>" button in the Events tab open a new event with the person already added. "Me" has no Events tab. See ADR-044.

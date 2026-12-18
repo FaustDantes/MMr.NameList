@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import com.michalmarcin.namelist.data.db.Event
+import com.michalmarcin.namelist.data.repo.EventItem
 import com.michalmarcin.namelist.data.repo.EventsRepository
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,8 +33,8 @@ data class PersonDetailUiState(
     /** People this person can be linked to: everyone else, "Me" first. */
     val candidates: List<Person> = emptyList(),
     val relationMessage: AddResult? = null,
-    /** F40: the events this person was at, the newest first. */
-    val events: List<Event> = emptyList(),
+    /** F41: the events this person was at, the newest first; [EventItem.people] holds only the others. */
+    val events: List<EventItem> = emptyList(),
     val isLoading: Boolean = true,
     val isDeleted: Boolean = false,
 )
@@ -68,7 +68,7 @@ class PersonDetailViewModel(
         )
     }
 
-    private val personEvents = events?.observeForPerson(id) ?: flowOf(emptyList())
+    private val personEvents = events?.observeItemsForPerson(id) ?: flowOf(emptyList())
 
     val uiState: StateFlow<PersonDetailUiState> =
         combine(base, relationships.observeFor(id), repository.observeEveryone(), message, personEvents) { state, relations, everyone, msg, list ->

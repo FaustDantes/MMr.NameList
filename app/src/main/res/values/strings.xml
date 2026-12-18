@@ -328,5 +328,10 @@
     <string name="done">Done</string>
     <string name="delete_event_title">Delete this event?</string>
     <string name="delete_event_body">The note or the voice note is deleted. The people stay.</string>
-    <string name="person_events">Events</string>
+    <!-- F41: events in the person profile -->
+    <string name="profile_tab_details">Details</string>
+    <string name="profile_tab_events">Events</string>
+    <string name="add_event_with">Add event with %1$s</string>
+    <string name="person_no_events_title">No events with %1$s yet</string>
+    <string name="person_no_events_body">Keep a short note or a voice note about a day you spent together.</string>
 </resources>

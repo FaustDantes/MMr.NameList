@@ -246,10 +246,13 @@ fun EventEditScreen(
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = {
-                        picking = false
-                        onDayChange(state.today)
-                    }) { Text(stringResource(R.string.event_today)) }
+                    TextButton(
+                        onClick = {
+                            picking = false
+                            onDayChange(state.today)
+                        },
+                        modifier = Modifier.testTag("pickToday"),
+                    ) { Text(stringResource(R.string.event_today)) }
                     TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) }
                 }
             },

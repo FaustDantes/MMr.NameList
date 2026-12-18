@@ -116,6 +116,18 @@ class EventsTest {
     }
 
     @Test
+    fun aPersonsEventsListOnlyTheOtherPeople() = runBlocking {
+        val anna = person("Anna")
+        val peter = person("Peter")
+        repo.save(EventDraft(day = 20_000, note = "with both", peopleIds = listOf(anna, peter)))
+        repo.save(EventDraft(day = 20_001, note = "only Peter", peopleIds = listOf(peter)))
+        val annas = repo.observeItemsForPerson(anna).first()
+        assertEquals(listOf("with both"), annas.map { it.event.note })
+        assertEquals(listOf("Peter"), annas.single().people.map { it.name })
+        assertEquals(2, repo.observeItemsForPerson(peter).first().size)
+    }
+
+    @Test
     fun theNewestDayComesFirst() = runBlocking {
         repo.save(EventDraft(day = 19_000, note = "old"))
         repo.save(EventDraft(day = 21_000, note = "new"))

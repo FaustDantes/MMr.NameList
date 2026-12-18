@@ -39,6 +39,6 @@ data object EventsRoute
 @Serializable
 data class EventRoute(val id: Long)
 
-/** [id] = 0 creates a new event. */
+/** [id] = 0 creates a new event. [personId] adds that person to a new event (F41). */
 @Serializable
-data class EditEventRoute(val id: Long = 0L)
+data class EditEventRoute(val id: Long = 0L, val personId: Long = 0L)

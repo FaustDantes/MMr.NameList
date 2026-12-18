@@ -82,6 +82,12 @@ class EventsRepository(
 
     fun observeItem(id: Long): Flow<EventItem?> = observeItems().map { items -> items.firstOrNull { it.event.id == id } }
 
+    /** F41: the events of one person with the other people at them, the newest first. */
+    fun observeItemsForPerson(personId: Long): Flow<List<EventItem>> = observeItems().map { items ->
+        items.filter { item -> item.people.any { it.id == personId } }
+            .map { item -> item.copy(people = item.people.filter { it.id != personId }) }
+    }
+
     /** F40: the events of one person, the newest first. */
     fun observeForPerson(personId: Long): Flow<List<Event>> = events.observeForPerson(personId)
 

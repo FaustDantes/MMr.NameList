@@ -1,5 +1,20 @@
 package com.michalmarcin.namelist.ui.person
 
+import java.time.YearMonth
+import java.time.LocalDate
+import com.michalmarcin.namelist.ui.events.monthTitle
+import com.michalmarcin.namelist.ui.events.EventRow
+import com.michalmarcin.namelist.data.repo.EventItem
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -60,8 +75,6 @@ import com.michalmarcin.namelist.R
 import com.michalmarcin.namelist.ui.archive.ArchiveAge
 import com.michalmarcin.namelist.ui.archive.text
 import com.michalmarcin.namelist.data.db.Person
-import com.michalmarcin.namelist.data.db.Event
-import com.michalmarcin.namelist.data.repo.EventRules
 import com.michalmarcin.namelist.ui.AppViewModelFactory
 import com.michalmarcin.namelist.ui.components.Avatar
 import com.michalmarcin.namelist.ui.components.hasPhoto
@@ -74,6 +87,7 @@ fun PersonDetailRoute(
     onOpenPerson: (Long) -> Unit,
     onShowOnMap: (Long) -> Unit,
     onOpenEvent: (Long) -> Unit = {},
+    onAddEvent: (Long) -> Unit = {},
     viewModel: PersonDetailViewModel = viewModel(factory = AppViewModelFactory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +102,7 @@ fun PersonDetailRoute(
         onOpenPerson = onOpenPerson,
         onShowOnMap = onShowOnMap,
         onOpenEvent = onOpenEvent,
+        onAddEvent = onAddEvent,
         onAddRelationship = viewModel::addRelationship,
         onChangeRelationshipType = viewModel::changeRelationshipType,
         onRemoveRelationship = viewModel::removeRelationship,
@@ -107,6 +122,7 @@ fun PersonDetailScreen(
     onOpenPerson: (Long) -> Unit = {},
     onShowOnMap: (Long) -> Unit = {},
     onOpenEvent: (Long) -> Unit = {},
+    onAddEvent: (Long) -> Unit = {},
     onAddRelationship: (Long, Long) -> Unit = { _, _ -> },
     onChangeRelationshipType: (Long, Long) -> Unit = { _, _ -> },
     onRemoveRelationship: (Long) -> Unit = {},
@@ -116,6 +132,7 @@ fun PersonDetailScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var addingRelation by rememberSaveable { mutableStateOf(false) }
     var changing by remember { mutableStateOf<RelationView?>(null) }
+    var profileTab by rememberSaveable { mutableStateOf(ProfileTab.DETAILS) }
     val snackbar = remember { SnackbarHostState() }
     val duplicateText = stringResource(R.string.relationship_exists)
     LaunchedEffect(state.relationMessage) {
@@ -137,6 +154,12 @@ fun PersonDetailScreen(
                 },
                 actions = {
                     if (person != null) {
+                        // F41: a new event with this person already added. Not for "Me".
+                        if (!person.isSelf) {
+                            IconButton(onClick = { onAddEvent(person.id) }, modifier = Modifier.testTag("addEventForPerson")) {
+                                Icon(painterResource(R.drawable.ic_event_add), stringResource(R.string.add_event_with, firstName(person.name)))
+                            }
+                        }
                         IconButton(onClick = { onEdit(person.id) }, modifier = Modifier.testTag("edit")) {
                             Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit))
                         }
@@ -157,6 +180,10 @@ fun PersonDetailScreen(
                 onOpenMap = onOpenMap,
                 onShowOnMap = onShowOnMap,
                 modifier = Modifier.padding(padding),
+                tab = if (person.isSelf) ProfileTab.DETAILS else profileTab,
+                onTab = { profileTab = it },
+                eventCount = state.events.size,
+                events = { PersonEventsTab(person, state.events, onOpenEvent, onAddEvent) },
             ) {
                 RelationshipsSection(
                     relations = state.relations,
@@ -165,11 +192,6 @@ fun PersonDetailScreen(
                     onChangeType = { changing = it },
                     onRemove = { onRemoveRelationship(it.id) },
                 )
-                // F40: the events this person was at.
-                if (state.events.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    PersonEventsSection(state.events, onOpenEvent)
-                }
             }
         }
     }
@@ -234,6 +256,10 @@ private fun PersonDetailContent(
     onOpenMap: (Person) -> Unit,
     onShowOnMap: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    tab: ProfileTab = ProfileTab.DETAILS,
+    onTab: (ProfileTab) -> Unit = {},
+    eventCount: Int = 0,
+    events: @Composable () -> Unit = {},
     relationships: @Composable () -> Unit,
 ) {
     Column(
@@ -260,6 +286,16 @@ private fun PersonDetailContent(
                     )
                 }
             }
+        }
+        // F41: Details and Events tabs. "Me" has no Events tab.
+        if (!person.isSelf) {
+            Spacer(Modifier.height(16.dp))
+            ProfileTabs(tab, eventCount, onTab)
+        }
+        if (tab == ProfileTab.EVENTS) {
+            events()
+            Spacer(Modifier.height(24.dp))
+            return@Column
         }
         person.askAbout?.let { ask ->
             // F23: what to ask next time, right below the name, under a line in the accent color.
@@ -389,31 +425,110 @@ private fun PersonDetailContent(
     }
 }
 
+enum class ProfileTab { DETAILS, EVENTS }
+
+private fun firstName(name: String) = name.trim().substringBefore(' ')
+
+/** F41: "Details" and "Events 3" under the name, text tabs like People and Events (ADR-044). */
 @Composable
-private fun PersonEventsSection(events: List<Event>, onOpenEvent: (Long) -> Unit) {
-    DetailSection(title = stringResource(R.string.person_events), modifier = Modifier.testTag("personEvents")) {
-        events.forEach { event ->
+private fun ProfileTabs(selected: ProfileTab, eventCount: Int, onSelect: (ProfileTab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup()
+            .drawBehind { drawLine(colors.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .testTag("profileTabs"),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        ProfileTab.entries.forEach { tab ->
+            val isSelected = tab == selected
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenEvent(event.id) }
-                    .padding(vertical = 8.dp)
-                    .testTag("personEvent-${event.id}"),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .heightIn(min = 48.dp)
+                    .selectable(selected = isSelected, onClick = { onSelect(tab) }, role = Role.Tab)
+                    .drawBehind {
+                        if (isSelected) {
+                            val line = 2.dp.toPx()
+                            drawRect(colors.primary, topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
+                        }
+                    }
+                    .testTag("profileTab-${tab.name.lowercase()}"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    formatEpochDay(event.day),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(if (tab == ProfileTab.DETAILS) R.string.profile_tab_details else R.string.profile_tab_events),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                )
+                if (tab == ProfileTab.EVENTS) {
+                    Text(
+                        eventCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.testTag("profileEventCount"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** F41: this person's events, newest first, by month; the add button on top. */
+@Composable
+private fun PersonEventsTab(person: Person, events: List<EventItem>, onOpenEvent: (Long) -> Unit, onAddEvent: (Long) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val name = firstName(person.name)
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp).testTag("personEvents")) {
+        if (events.isEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_calendar), null, tint = colors.onSurfaceVariant, modifier = Modifier.size(40.dp))
+                Text(
+                    stringResource(R.string.person_no_events_title, name),
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("personNoEvents"),
                 )
                 Text(
-                    EventRules.headline(event) ?: stringResource(R.string.event_voice_note),
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    stringResource(R.string.person_no_events_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Button(onClick = { onAddEvent(person.id) }, shape = MaterialTheme.shapes.large, modifier = Modifier.testTag("addPersonEvent")) {
+                    Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.add_event_with, name), Modifier.padding(start = 8.dp))
+                }
+            }
+            return@Column
+        }
+        OutlinedButton(
+            onClick = { onAddEvent(person.id) },
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("addPersonEvent"),
+        ) {
+            Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
+            Text(stringResource(R.string.add_event_with, name), Modifier.padding(start = 8.dp).weight(1f))
+        }
+        var month: String? = null
+        events.forEach { item ->
+            val title = monthTitle(YearMonth.from(LocalDate.ofEpochDay(item.event.day)))
+            if (title != month) {
+                month = title
+                Text(
+                    title.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 6.dp),
                 )
             }
+            EventRow(item, onOpenEvent)
         }
     }
 }

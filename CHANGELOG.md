@@ -7,7 +7,8 @@ Versions follow [semantic versioning](https://semver.org/) (ADR-026). Earlier bu
 - Events: a new "Events" tab next to "People". Keep one short note for a day or an event: a text of up to 400 characters, or a voice note of up to 2 minutes.
 - A new event starts on today's date. You can change the day. The title and the people are optional.
 - See your events as a list by month or as a calendar with a dot on each day that has an event. Search finds titles, notes, people and days.
-- A person's profile lists the events they were at.
+- A person's profile has two tabs, Details and Events. The Events tab lists the events the person was at.
+- Add an event straight from a person's profile: the person is already added.
 - Backups include events and voice notes.
 
 ## 1.4.0 (2026-11-17)

@@ -45,6 +45,7 @@ fun AppNavHost(startWithAdd: Boolean = false, onExit: () -> Unit = {}) {
                 onSettings = { nav.navigate(SettingsRoute) },
                 onAddEvent = { nav.navigate(EditEventRoute()) },
                 onOpenEvent = { id -> nav.navigate(EventRoute(id)) },
+                onAddEvent = { id -> nav.navigate(EditEventRoute(personId = id)) },
             )
         }
         composable<EventRoute> {

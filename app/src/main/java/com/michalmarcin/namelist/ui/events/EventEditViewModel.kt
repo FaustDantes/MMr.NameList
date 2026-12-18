@@ -76,7 +76,16 @@ class EventEditViewModel(
 ) : ViewModel() {
 
     private val id: Long = handle.get<Long>("id") ?: 0L
-    private val form = MutableStateFlow(EventForm(isNew = id == 0L, isLoading = id != 0L, day = today()))
+    /** F41: a new event started from a person's profile has that person already. */
+    private val startPerson: Long = handle.get<Long>("personId") ?: 0L
+    private val form = MutableStateFlow(
+        EventForm(
+            isNew = id == 0L,
+            isLoading = id != 0L,
+            day = today(),
+            peopleIds = if (id == 0L && startPerson != 0L) listOf(startPerson) else emptyList(),
+        ),
+    )
 
     /** Files recorded in this form and not saved yet. */
     private val pending = mutableSetOf<String>()
