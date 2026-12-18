@@ -110,7 +110,7 @@ class Robot(private val compose: ComposeTestRule) {
 
         /** A node whose test tag starts with [prefix], for tags with database ids in them. */
         fun tagStartsWith(prefix: String) = SemanticsMatcher("test tag starts with $prefix") {
-            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+            it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith(prefix) == true
         }
     }
 }
